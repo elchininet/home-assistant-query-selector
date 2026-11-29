@@ -6,9 +6,7 @@ import {
     HA_DIALOG_ELEMENT
 } from '@constants';
 
-export type HAQuerySelectorConfig = AsyncParams & {
-    eventThreshold?: number;
-};
+export type HAQuerySelectorConfig = AsyncParams;
 
 export type NodeDescriptorProps = {
     selector: string,

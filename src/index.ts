@@ -44,7 +44,6 @@ class HAQuerySelector extends DelegatedEventTarget {
             ...DEFAULT_CONFIG,
             ...config
         };
-        this._timestaps = {};
     }
 
     private _config: Required<HAQuerySelectorConfig>;
@@ -68,28 +67,26 @@ class HAQuerySelector extends DelegatedEventTarget {
     private _watchDialogsContentBinded!: (mutations: MutationRecord[]) => void;
     private _watchDashboardsBinded!: (mutations: MutationRecord[]) => void;
     private _watchLovelaceBinded!: (mutations: MutationRecord[]) => void;
-
-    private _timestaps!: Partial<Record<HAQuerySelectorEvent, number>>;
-
-    private _dispatchEvent(type: HAQuerySelectorEvent, detail?: Record<string, HAElement>) {
-        // Avoid triggering an event twice in a short timestamp
-        const timestamp = Date.now();
-        if (this._timestaps[type] && timestamp - this._timestaps[type] < this._config.eventThreshold) {
-            return;
-        }
-        this._timestaps[type] = timestamp;
+    private async _dispatchEvent(type: HAQuerySelectorEvent, detail: Record<string, HAElement>) {
         this.dispatchEvent(
             new CustomEvent(type, { detail })
         );
     }
 
-    private _updateDialogElements(
+    private async _updateDialogElements(
         dialogElement: (
             'HA_MORE_INFO_DIALOG_INFO' |
             'HA_DIALOG_MORE_INFO_HISTORY_AND_LOGBOOK' |
             'HA_DIALOG_MORE_INFO_SETTINGS'
         ) = HA_DIALOG_ELEMENT.HA_MORE_INFO_DIALOG_INFO
     ) {
+
+        const MoreInfoDialogEventMapper = {
+            [HA_DIALOG_ELEMENT.HA_MORE_INFO_DIALOG_INFO]: HAQuerySelectorEvent.ON_MORE_INFO_DIALOG_OPEN,
+            [HA_DIALOG_ELEMENT.HA_DIALOG_MORE_INFO_HISTORY_AND_LOGBOOK]: HAQuerySelectorEvent.ON_HISTORY_AND_LOGBOOK_DIALOG_OPEN,
+            [HA_DIALOG_ELEMENT.HA_DIALOG_MORE_INFO_SETTINGS]: HAQuerySelectorEvent.ON_SETTINGS_DIALOG_OPEN,
+        } as const;
+
         this._dialogTree = getAsyncElements(
             this._config,
             DIALOG_SELECTORS,
@@ -101,22 +98,27 @@ class HAQuerySelector extends DelegatedEventTarget {
             HA_DIALOG_ELEMENT,
             this._dialogTree
         );
-        (haDialogElements.HA_DIALOG_CONTENT.element as Promise<Element>)
-            .then((dialogContent: Element) => {
-                this._dialogsContentObserver.disconnect();
-                this._dialogsContentObserver.observe(dialogContent, {
-                    childList: true
-                });
-            });
         this._haDialogElements = getFinalDialogFlatTree(
             haDialogElements,
             dialogElement
         );
-        const MoreInfoDialogEventMapper = {
-            [HA_DIALOG_ELEMENT.HA_MORE_INFO_DIALOG_INFO]: HAQuerySelectorEvent.ON_MORE_INFO_DIALOG_OPEN,
-            [HA_DIALOG_ELEMENT.HA_DIALOG_MORE_INFO_HISTORY_AND_LOGBOOK]: HAQuerySelectorEvent.ON_HISTORY_AND_LOGBOOK_DIALOG_OPEN,
-            [HA_DIALOG_ELEMENT.HA_DIALOG_MORE_INFO_SETTINGS]: HAQuerySelectorEvent.ON_SETTINGS_DIALOG_OPEN,
-        } as const;
+        const dialogContent = await haDialogElements.HA_DIALOG_CONTENT.element;
+        const moreInfoDialog = await haDialogElements.HA_MORE_INFO_DIALOG.element;
+
+        if (moreInfoDialog) {
+            this._dialogsChildrenObserver.disconnect();
+            this._dialogsChildrenObserver.observe(moreInfoDialog.shadowRoot!, {
+                childList: true
+            });
+        }
+
+        if (dialogContent) {
+            this._dialogsContentObserver.disconnect();
+            this._dialogsContentObserver.observe(dialogContent, {
+                childList: true
+            });
+        }
+
         this._dispatchEvent(
             MoreInfoDialogEventMapper[dialogElement],
             this._haDialogElements
@@ -161,7 +163,7 @@ class HAQuerySelector extends DelegatedEventTarget {
         );
     }
 
-    private _updateLovelaceElements() {
+    private async _updateLovelaceElements() {
         this._homeAssistantResolverTree = getAsyncElements(
             this._config,
             LOVELACE_SELECTORS,
@@ -173,32 +175,28 @@ class HAQuerySelector extends DelegatedEventTarget {
             HA_LOVELACE_ELEMENT,
             this._homeAssistantResolverTree
         );
-        (this._haResolverElements[HA_LOVELACE_ELEMENT.HA_PANEL_LOVELACE].element as Promise<Element>)
-            .then((lovelacePanel: Element) => {
-                this._lovelaceObserver.disconnect();
-                if (lovelacePanel) {
-                    this._lovelaceObserver.observe(lovelacePanel.shadowRoot!, {
-                        childList: true
-                    });
-                    this._dispatchEvent(
-                        HAQuerySelectorEvent.ON_LOVELACE_PANEL_LOAD,
-                        {
-                            ...this._haRootElements,
-                            ...this._haResolverElements
-                        }
-                    );
-                }
+
+        const lovelacePanel = await this._haResolverElements[HA_LOVELACE_ELEMENT.HA_PANEL_LOVELACE].element;
+        await this._haResolverElements[HA_LOVELACE_ELEMENT.HUI_ROOT].element;
+
+        if (lovelacePanel) {
+            this._lovelaceObserver.observe(lovelacePanel.shadowRoot!, {
+                childList: true
             });
+            this._dispatchEvent(
+                HAQuerySelectorEvent.ON_LOVELACE_PANEL_LOAD,
+                {
+                    ...this._haRootElements,
+                    ...this._haResolverElements
+                }
+            );
+        }
     }
 
     private _watchDialogs(mutations: MutationRecord[]) {
         mutations.forEach(({ addedNodes }): void => {
             addedNodes.forEach((node: Node): void => {
                 if (node instanceof Element && node.localName === QUERY_SELECTORS.HA_MORE_INFO_DIALOG) {
-                    this._dialogsChildrenObserver.disconnect();
-                    this._dialogsChildrenObserver.observe(node.shadowRoot!, {
-                        childList: true
-                    });
                     this._updateDialogElements();
                 }
             });

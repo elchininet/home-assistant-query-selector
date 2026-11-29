@@ -205,40 +205,96 @@ test.describe('HAQuerySelector panels', () => {
         expect(await page.evaluate(() => window.__onPanelLoad.calledOnce)).toBe(true);
         expect(await page.evaluate(() => window.__onLovelacePanelLoad.calledOnce)).toBe(true);
 
-        await page.waitForTimeout(600);
-
         await page.locator(SELECTORS.LINKS, { hasText: 'History' }).click();
         await expect(page.locator(SELECTORS.HEADER_HISTORY)).toBeVisible();
+
+        await page.waitForTimeout(1000);
 
         expect(await page.evaluate(() => window.__onListen.calledOnce)).toBe(true);
         expect(await page.evaluate(() => window.__onPanelLoad.calledTwice)).toBe(true);
         expect(await page.evaluate(() => window.__onLovelacePanelLoad.calledOnce)).toBe(true);
 
-        await page.waitForTimeout(600);
-
         await page.locator(SELECTORS.LINKS, { hasText: 'Map' }).click();
         await expect(page.locator(SELECTORS.HA_MAP)).toBeVisible();
+
+        await page.waitForTimeout(1000);
 
         expect(await page.evaluate(() => window.__onListen.calledOnce)).toBe(true);
         expect(await page.evaluate(() => window.__onPanelLoad.calledThrice)).toBe(true);
         expect(await page.evaluate(() => window.__onLovelacePanelLoad.calledTwice)).toBe(true);
 
-        await page.waitForTimeout(600);
-
         await page.locator(SELECTORS.LINKS, { hasText: 'Overview' }).click();
         await expect(page.locator(SELECTORS.ENTITY_CARD)).toBeVisible();
+
+        await page.waitForTimeout(1000);
 
         expect(await page.evaluate(() => window.__onListen.calledOnce)).toBe(true);
         expect(await page.evaluate(() => window.__onPanelLoad.getCalls().length)).toBe(4);
         expect(await page.evaluate(() => window.__onLovelacePanelLoad.calledThrice)).toBe(true);
 
-        await page.waitForTimeout(600);
-
         await page.evaluate(() => window.__instance.listen());
+
+        await page.waitForTimeout(1000);
 
         expect(await page.evaluate(() => window.__onListen.calledTwice)).toBe(true);
         expect(await page.evaluate(() => window.__onPanelLoad.getCalls().length)).toBe(5);
         expect(await page.evaluate(() => window.__onLovelacePanelLoad.getCalls().length)).toBe(4);
+
+    });
+
+    test('Opening the Raw configurator editor should not trigger an onLovelacePanelLoad event but closing it should trigger it', async ({ page }) => {
+        
+        const header = page.locator(SELECTORS.HEADER_STORAGE_MODE, { hasText: 'Storage Mode' });
+        const exitEditMode = page.locator('.exit-edit-mode');
+        const huiEditor = page.locator('hui-editor');
+
+        await page.waitForTimeout(1000);
+
+        expect(await page.evaluate(() => window.__onListen.calledOnce)).toBe(true);
+        expect(await page.evaluate(() => window.__onPanelLoad.calledOnce)).toBe(true);
+        expect(await page.evaluate(() => window.__onLovelacePanelLoad.calledOnce)).toBe(true);
+
+        await page.locator(SELECTORS.LINKS, { hasText: 'Storage Mode' }).click();
+        await expect(header).toBeVisible();
+
+        await page.waitForTimeout(1000);
+        
+        expect(await page.evaluate(() => window.__onListen.calledOnce)).toBe(true);
+        expect(await page.evaluate(() => window.__onPanelLoad.calledTwice)).toBe(true);
+        expect(await page.evaluate(() => window.__onLovelacePanelLoad.calledTwice)).toBe(true);
+
+        await page.locator('button[aria-label="Edit dashboard "]').click();
+        await expect(exitEditMode).toBeVisible();
+        await page.locator('#dashboardmenu').click();
+        await page.locator('ha-dropdown-item', { hasText: 'Raw configuration editor ' }).click();
+        await expect(exitEditMode).not.toBeVisible();
+        await expect(huiEditor).toBeVisible();
+
+        await page.waitForTimeout(1000);
+
+        expect(await page.evaluate(() => window.__onListen.calledOnce)).toBe(true);
+        expect(await page.evaluate(() => window.__onPanelLoad.calledTwice)).toBe(true);
+        expect(await page.evaluate(() => window.__onLovelacePanelLoad.calledTwice)).toBe(true);
+
+        await page.locator('button[title="Close"]').click();
+        await expect(huiEditor).not.toBeVisible();
+        await expect(exitEditMode).toBeVisible();
+
+        await page.waitForTimeout(1000);
+
+        expect(await page.evaluate(() => window.__onListen.calledOnce)).toBe(true);
+        expect(await page.evaluate(() => window.__onPanelLoad.calledTwice)).toBe(true);
+        expect(await page.evaluate(() => window.__onLovelacePanelLoad.calledThrice)).toBe(true);
+
+        await exitEditMode.click();
+        await expect(exitEditMode).not.toBeVisible();
+        await expect(header).toBeVisible();
+
+        await page.waitForTimeout(1000);
+
+        expect(await page.evaluate(() => window.__onListen.calledOnce)).toBe(true);
+        expect(await page.evaluate(() => window.__onPanelLoad.calledTwice)).toBe(true);
+        expect(await page.evaluate(() => window.__onLovelacePanelLoad.calledThrice)).toBe(true);
 
     });
 
@@ -258,22 +314,24 @@ test.describe('HAQuerySelector panels', () => {
         await page.locator(SELECTORS.LINKS, { hasText: 'History' }).click();
         await expect(page.locator(SELECTORS.HEADER_HISTORY)).toBeVisible();
 
+        await page.waitForTimeout(1000);
+
         expect(await page.evaluate(() => window.__onListen.calledOnce)).toBe(true);
         expect(await page.evaluate(() => window.__onPanelLoad.calledOnce)).toBe(true);
         expect(await page.evaluate(() => window.__onLovelacePanelLoad.calledOnce)).toBe(true);
-
-        await page.waitForTimeout(600);
 
         await page.locator(SELECTORS.LINKS, { hasText: 'Overview' }).click();
         await expect(page.locator(SELECTORS.ENTITY_CARD)).toBeVisible();
 
+        await page.waitForTimeout(1000);
+
         expect(await page.evaluate(() => window.__onListen.calledOnce)).toBe(true);
         expect(await page.evaluate(() => window.__onPanelLoad.calledOnce)).toBe(true);
         expect(await page.evaluate(() => window.__onLovelacePanelLoad.calledOnce)).toBe(true);
 
-        await page.waitForTimeout(600);
-
         await page.evaluate(() => window.__instance.listen());
+
+        await page.waitForTimeout(1000);
 
         expect(await page.evaluate(() => window.__onListen.calledOnce)).toBe(true);
         expect(await page.evaluate(() => window.__onPanelLoad.calledOnce)).toBe(true);

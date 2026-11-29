@@ -3,8 +3,7 @@ export const $ = '$';
 export const DEFAULT_CONFIG = {
     retries: 100,
     delay: 50,
-    shouldReject: false,
-    eventThreshold: 450
+    shouldReject: false
 };
 
 export enum HA_ROOT_ELEMENT {
