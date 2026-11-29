@@ -1,6 +1,12 @@
 # Changelog
 
+## [8.0.0] - 2026-11-29
+
+- Removed `eventThreshold` option
+- Avoid triggering multiple events with the same element without the necessity of relying on an event threshold
+
 ## [7.0.0] - 2026-07-01
+
 - Add compatibility with `Home Assistant` `2026.7.0` (Some `more-info` dialogs events got broken with this new version).
 
 ## [6.2.1] - 2026-06-26
